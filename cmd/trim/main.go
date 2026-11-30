@@ -18,7 +18,7 @@ import (
 
 func main() {
 	query := flag.String("query", "", "the current ask (required)")
-	point := flag.String("point", trim.DefaultPoint, "operating point: conservative, balanced or aggressive")
+	point := flag.String("point", trim.DefaultPoint, "operating point: conservative, balanced, aggressive, max or smart_max")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: trim --query QUERY [--point POINT] [FILE]   (reads stdin without FILE)")
 		flag.PrintDefaults()
