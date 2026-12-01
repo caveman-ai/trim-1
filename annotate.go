@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 var (
@@ -30,12 +31,27 @@ func formatOmittedMarker(lines []string, start, end int, shape string, annotate 
 		return marker(n)
 	}
 	if len(summary) > 120 {
-		summary = summary[:117] + "..."
+		summary = truncateEllipsis(summary, 120)
 	}
 	if n == 1 {
 		return fmt.Sprintf("… 1 line (%s) …", summary)
 	}
 	return fmt.Sprintf("… %d lines (%s) …", n, summary)
+}
+
+// truncateEllipsis shortens s to at most maxBytes bytes, cutting on a rune
+// boundary so the marker stays valid UTF-8, and marks the cut with "...".
+// Headings and declaration names are routinely non-ASCII (CJK docs, comments),
+// and a byte-wise cut would split a rune in half.
+func truncateEllipsis(s string, maxBytes int) string {
+	if len(s) <= maxBytes {
+		return s
+	}
+	cut := maxBytes - 3
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + "..."
 }
 
 func summarizeOmittedRun(run []string, shape string) string {
@@ -214,9 +230,7 @@ func summarizeOmittedProse(run []string) string {
 		tb := strings.TrimSpace(body)
 		if strings.HasPrefix(tb, "#") && strings.HasPrefix(strings.TrimLeft(tb, "#"), " ") {
 			h := strings.TrimSpace(strings.TrimLeft(tb, "#"))
-			if len(h) > 36 {
-				h = h[:33] + "..."
-			}
+			h = truncateEllipsis(h, 36)
 			if h != "" && !seen[h] {
 				seen[h] = true
 				headings = append(headings, h)
